@@ -418,19 +418,22 @@ Patient information is often shared through paper files, email attachments, and 
 
 ---
 
-## Implemented App: Quick Start & Demo Accounts
+## Implemented App: Quick Start & Accounts
 
-The current codebase in this repository is a pure client-side **HTML, CSS, and JavaScript** implementation of Medi Vault (with Python/Flask dependencies removed):
+The current codebase in this repository is a pure client-side **HTML, CSS, and JavaScript** implementation of Medi Vault backed by **Supabase** (PostgreSQL + Storage) with `localStorage` and `IndexedDB` local caching:
 
-### Demo Accounts (Synthetic Data Only)
-All local demo accounts use password `Demo@1234`:
+### Staff Accounts
+All initial staff accounts use password `Demo@1234`:
 - **Staff:** `clerk`, `doctor`, `auditor`
-- **Patient:** `asha` (linked to `MRN-1001`)
+- **Patients:** Self-register via `/signup` or are registered by `clerk` (no pre-seeded fake patient records).
+
+### Live Demo
+- **Production URL:** https://medi-vault-steel-kappa.vercel.app
 
 ### Run Locally
 Serve the root folder with any static HTTP server:
 ```bash
-npx serve .
+npx serve -s .
 ```
 Or open with VS Code Live Server.
 

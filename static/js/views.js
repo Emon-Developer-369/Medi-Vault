@@ -7,17 +7,6 @@
   const backBtn = (href, label) => `<a href="${href}" class="btn btn-outline-secondary btn-sm rounded-pill mb-3"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>${label}</a>`;
   const statCard = (col, cls, val, label, icon) => `<div class="${col}"><div class="stat-card ${cls}"><div class="d-flex justify-content-between"><div><div class="stat-value" data-count="${val}">${val}</div><div class="stat-label">${label}</div></div><i class="bi ${icon} stat-icon" aria-hidden="true"></i></div></div></div>`;
 
-  const googleButtonHtml = (src, label) => `
-    <a href="/auth/google?from=${esc(src)}" class="btn btn-google w-100 rounded-pill py-2 d-flex align-items-center justify-content-center gap-2 js-google-btn" id="google-btn-${esc(src)}">
-      <svg class="google-g" viewBox="0 0 48 48" aria-hidden="true">
-        <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/>
-        <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/>
-        <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/>
-        <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/>
-      </svg><span>${esc(label)}</span>
-    </a>
-    <p class="form-text text-center mt-1 mb-0"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>Google sign-in requires a server OAuth client. Use password sign-in or demo accounts below.</p>`;
-
   const renderNav = (user, path, pendingCount) => {
     let navLinks, navActions;
     if (!user) {
@@ -83,8 +72,6 @@
       </div>
       <div class="col-lg-7 p-4 p-md-5">
         <h2 class="h3 fw-bold mb-1">${cfg.formTitle}</h2><p class="text-body-secondary mb-4">${cfg.formSub}</p>
-        ${googleButtonHtml(cfg.source, cfg.googleLabel)}
-        <div class="divider-text my-4">${cfg.divider}</div>
         <form id="${cfg.formId}" novalidate>
           <div class="mb-3"><label for="username" class="form-label">${cfg.userLabel}</label><div class="input-group"><span class="input-group-text"><i class="bi ${cfg.userIcon}" aria-hidden="true"></i></span><input id="username" name="username" class="form-control" value="${esc(form.username || "")}" autocomplete="username" required autofocus></div></div>
           <div class="mb-4"><label for="password" class="form-label">Password</label><div class="input-group"><input id="password" name="password" type="password" class="form-control" autocomplete="current-password" required><button type="button" class="btn btn-outline-secondary password-toggle-btn" data-target="password" aria-label="Show password"><i class="bi bi-eye" aria-hidden="true"></i></button></div></div>
@@ -97,9 +84,9 @@
     badgeIcon: "bi-hospital", badgeText: "Hospital staff", title: "Welcome back to Medi Vault",
     sideSub: "Clerks, doctors and auditors sign in here. Your role decides what you can see.",
     bullets: [["bi-person-vcard", "Clerks register patients and upload reports"], ["bi-clipboard2-pulse", "Doctors edit notes and prescribe"], ["bi-shield-check", "Auditors review logs and manage users"]],
-    demoNote: 'Demo logins: <span class="mono">clerk</span>, <span class="mono">doctor</span>, <span class="mono">auditor</span> &bull; password <span class="mono">Demo@1234</span>',
+    demoNote: 'Staff logins: <span class="mono">clerk</span>, <span class="mono">doctor</span>, <span class="mono">auditor</span> &bull; password <span class="mono">Demo@1234</span>',
     formTitle: "Staff sign in", formSub: 'Use your username or email. Are you a patient? <a href="/patient-login">Patient login</a>',
-    source: "staff", googleLabel: "Sign in with Google", divider: "or with password", formId: "staff-login-form",
+    formId: "staff-login-form",
     userLabel: "Username or email", userIcon: "bi-person", submitLabel: "Sign in",
     footerHtml: '<p class="text-center text-body-secondary mt-4 mb-0">New hospital staff? <a href="/signup?type=staff">Request a staff account</a></p>'
   }, form);
@@ -108,9 +95,9 @@
     badgeIcon: "bi-heart-pulse", badgeText: "Patient portal", title: "Your health, in your hands",
     sideSub: "See your current and past medicines, open your reports and print prescriptions anytime.",
     bullets: [["bi-capsule", "Active and past prescriptions"], ["bi-file-earmark-medical", "Your lab reports and summaries"], ["bi-lock", "Only you can see your records"]],
-    demoNote: 'Demo patient: <span class="mono">asha</span> &bull; password <span class="mono">Demo@1234</span>',
+    demoNote: 'New patients can <a href="/signup" class="text-white text-decoration-underline">create an account</a> anytime.',
     formTitle: "Patient sign in", formSub: 'No account yet? <a href="/signup">Sign up free in seconds</a> &bull; Staff? <a href="/login">Staff login</a>',
-    source: "patient", googleLabel: "Continue with Google", divider: "or with email", formId: "patient-login-form",
+    formId: "patient-login-form",
     userLabel: "Email or username", userIcon: "bi-envelope", submitLabel: "Open my portal"
   }, form);
 
@@ -121,7 +108,6 @@
       <div class="row justify-content-center"><div class="col-lg-9 col-xl-8">
         <div class="text-center mb-4 fade-up"><h1 class="page-title display-6">Create your <span class="text-gradient">Medi Vault</span> account</h1><p class="text-body-secondary mb-0">Patients get instant access &mdash; no waiting for approval.</p></div>
         <div class="mv-card p-4 p-md-5 fade-up">
-          ${googleButtonHtml("signup", "Sign up with Google")}<div class="divider-text my-4">or sign up with email</div>
           <form id="signup-form" novalidate>
             <fieldset class="mb-4"><legend class="form-label">I am a...</legend><div class="row g-3">
               <div class="col-md-6"><label class="type-option d-block"><input class="visually-hidden" type="radio" name="signup_type" id="signup-type-patient" value="patient" ${!isStaff ? "checked" : ""}><span class="type-card d-block"><span class="d-flex align-items-center gap-2 mb-1"><i class="bi bi-heart-pulse-fill type-icon text-danger" aria-hidden="true"></i><strong>Patient</strong><span class="chip chip-ok ms-auto">Instant</span></span><small class="text-body-secondary">Account is active immediately with your own health record.</small></span></label></div>
@@ -196,9 +182,8 @@
     <div class="row justify-content-center"><div class="col-lg-8 col-xl-7"><div class="mv-card fade-up">
       <div class="mv-card-header"><div class="d-flex align-items-center gap-3"><span class="header-icon" aria-hidden="true"><i class="bi bi-person-plus-fill"></i></span><div><h1 class="h4 fw-bold mb-1">Register new patient</h1><p class="text-body-secondary mb-0 small">Create a record in the patient directory. MRN must be unique.</p></div></div></div>
       <form id="patient-new-form" class="mv-card-body" novalidate>
-        <div class="form-note mb-4" role="note"><i class="bi bi-info-circle-fill" aria-hidden="true"></i><span>Use synthetic (fake) data only. Never enter real patient information.</span></div>
         <fieldset class="form-section"><legend class="form-section-title"><i class="bi bi-person-vcard" aria-hidden="true"></i>Patient identity</legend><div class="row g-3">
-          <div class="col-12"><label for="name" class="form-label">Full name</label><div class="input-group has-validation"><span class="input-group-text"><i class="bi bi-person" aria-hidden="true"></i></span><input id="name" name="name" class="form-control ${errors.name ? "is-invalid" : ""}" value="${esc(form.name || "")}" maxlength="100" required placeholder="e.g. Priya Sharma (fake)" autocomplete="off"></div>${fieldError(errors, "name")}</div>
+          <div class="col-12"><label for="name" class="form-label">Full name</label><div class="input-group has-validation"><span class="input-group-text"><i class="bi bi-person" aria-hidden="true"></i></span><input id="name" name="name" class="form-control ${errors.name ? "is-invalid" : ""}" value="${esc(form.name || "")}" maxlength="100" required placeholder="e.g. Priya Sharma" autocomplete="off"></div>${fieldError(errors, "name")}</div>
           <div class="col-12"><label for="mrn" class="form-label">Medical Record Number (MRN)</label><div class="input-group has-validation"><span class="input-group-text"><i class="bi bi-upc-scan" aria-hidden="true"></i></span><input id="mrn" name="mrn" class="form-control mono ${errors.mrn ? "is-invalid" : ""}" value="${esc(form.mrn || "")}" maxlength="20" required placeholder="MRN-2001" autocomplete="off"></div><div class="form-text" id="mrn-hint">3-20 letters, digits or hyphens.</div>${fieldError(errors, "mrn")}</div>
         </div></fieldset>
         <fieldset class="form-section"><legend class="form-section-title is-blue"><i class="bi bi-calendar3" aria-hidden="true"></i>Key dates</legend><div class="row g-3">

@@ -131,8 +131,8 @@ hr { border-color: var(--mv-border); opacity: 1; }
 .btn.rounded-pill, .rounded-4, .modal-content { border-radius: var(--mv-radius) !important; }
 .btn-gradient, .btn-primary { --bs-btn-color: var(--mv-on-teal); --bs-btn-bg: var(--mv-teal); --bs-btn-border-color: var(--mv-teal); --bs-btn-hover-color: var(--mv-on-teal); --bs-btn-hover-bg: var(--mv-teal-hover); --bs-btn-hover-border-color: var(--mv-teal-hover); --bs-btn-active-color: var(--mv-on-teal); --bs-btn-active-bg: var(--mv-teal-hover); --bs-btn-active-border-color: var(--mv-teal-hover); --bs-btn-disabled-color: var(--mv-on-teal); --bs-btn-disabled-bg: var(--mv-teal); --bs-btn-disabled-border-color: var(--mv-teal); background: var(--mv-teal); color: var(--mv-on-teal); border: 1px solid var(--mv-teal); box-shadow: var(--mv-shadow-sm); }
 .btn-gradient:hover, .btn-primary:hover, .btn-gradient:focus-visible { background: var(--mv-teal-hover); border-color: var(--mv-teal-hover); color: var(--mv-on-teal); box-shadow: var(--mv-shadow-md); }
-.btn-surface, .btn-google, .btn-outline-primary, .btn-outline-secondary, .btn-light { --bs-btn-color: var(--mv-heading); --bs-btn-bg: var(--mv-surface); --bs-btn-border-color: var(--mv-border-strong); --bs-btn-hover-color: var(--mv-heading); --bs-btn-hover-bg: var(--mv-teal-soft); --bs-btn-hover-border-color: var(--mv-teal); --bs-btn-active-color: var(--mv-heading); --bs-btn-active-bg: var(--mv-teal-soft); --bs-btn-active-border-color: var(--mv-teal); background: var(--mv-surface); border: 1px solid var(--mv-border-strong); color: var(--mv-heading); }
-.btn-surface:hover, .btn-google:hover, .btn-outline-primary:hover, .btn-outline-secondary:hover, .btn-light:hover { background: var(--mv-teal-soft); color: var(--mv-heading); border-color: var(--mv-teal); }
+.btn-surface, .btn-outline-primary, .btn-outline-secondary, .btn-light { --bs-btn-color: var(--mv-heading); --bs-btn-bg: var(--mv-surface); --bs-btn-border-color: var(--mv-border-strong); --bs-btn-hover-color: var(--mv-heading); --bs-btn-hover-bg: var(--mv-teal-soft); --bs-btn-hover-border-color: var(--mv-teal); --bs-btn-active-color: var(--mv-heading); --bs-btn-active-bg: var(--mv-teal-soft); --bs-btn-active-border-color: var(--mv-teal); background: var(--mv-surface); border: 1px solid var(--mv-border-strong); color: var(--mv-heading); }
+.btn-surface:hover, .btn-outline-primary:hover, .btn-outline-secondary:hover, .btn-light:hover { background: var(--mv-teal-soft); color: var(--mv-heading); border-color: var(--mv-teal); }
 .btn-outline-primary { color: var(--mv-teal); border-color: var(--mv-teal-soft-border); }
 .btn-success { --bs-btn-bg: var(--mv-emerald); --bs-btn-border-color: var(--mv-emerald); --bs-btn-color: #fff; --bs-btn-hover-bg: var(--mv-success); --bs-btn-hover-border-color: var(--mv-success); --bs-btn-hover-color: #fff; --bs-btn-active-bg: var(--mv-success); --bs-btn-active-border-color: var(--mv-success); }
 .btn-danger { --bs-btn-bg: var(--mv-danger); --bs-btn-border-color: var(--mv-danger); --bs-btn-color: #fff; --bs-btn-hover-bg: #a94444; --bs-btn-hover-border-color: #a94444; --bs-btn-hover-color: #fff; --bs-btn-active-bg: #a94444; --bs-btn-active-border-color: #a94444; }
@@ -333,9 +333,6 @@ legend.form-section-title + * { clear: left; }
 .hero .mono { color: inherit; }
 .hero .avatar { background: rgba(255, 255, 255, .14); color: #fff; }
 [data-bs-theme="dark"] .hero .avatar { background: var(--mv-teal-soft); color: var(--mv-teal); }
-.divider-text { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--mv-muted); }
-.divider-text::before, .divider-text::after { content: ""; height: 1px; flex: 1; background: var(--mv-border); }
-.google-g { width: 18px; height: 18px; }
 .empty-state { padding: 24px; color: var(--mv-muted); text-align: center; }
 .empty-state i { display: block; font-size: 24px; color: var(--mv-teal); margin-bottom: 4px; }
 .secret-box { padding: 12px; background: var(--mv-teal-soft); border: 1px solid var(--mv-teal-soft-border); border-radius: var(--mv-radius-sm); overflow-wrap: anywhere; color: var(--mv-heading); }

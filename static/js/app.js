@@ -208,7 +208,6 @@
   const initGlobalClickDelegation = () => {
     document.addEventListener("click", (e) => {
       const t = e.target;
-      if (t.closest(".js-google-btn")) { e.preventDefault(); return showToast("Google sign-in requires a server OAuth client. Use password sign-in or demo accounts.", "info"); }
       if (t.closest("#logout-btn")) {
         e.preventDefault();
         const cur = Auth.currentUser().user;
@@ -219,8 +218,8 @@
       }
       if (t.closest("#reset-demo-btn")) {
         e.preventDefault();
-        return openConfirmModal("Reset Demo Data", "Restore the original synthetic demo accounts, sample patients, lab report, and clear local changes?", false, async () => {
-          await DB.reset(); Auth.clearSession(); Auth.queueFlash("Demo data restored.", "success"); navigate("/");
+        return openConfirmModal("Reset Data", "Clear all patients, documents, prescriptions, and user accounts and reset to a fresh state?", false, async () => {
+          await DB.reset(); Auth.clearSession(); Auth.queueFlash("Database reset.", "success"); navigate("/");
         });
       }
       if (t.closest(".js-back")) { e.preventDefault(); return history.length > 1 ? history.back() : navigate("/"); }

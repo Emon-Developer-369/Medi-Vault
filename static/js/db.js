@@ -1,11 +1,15 @@
-/* Medi Vault - client-side persistence, Web Crypto hashing & IndexedDB file store. */
+/* Medi Vault - Supabase cloud sync + localStorage/IndexedDB cache & Web Crypto hashing. */
 ((global) => {
   "use strict";
   const DB_KEY = "medivault_db_v1";
   const IDB_NAME = "medivault_files_v1";
   const IDB_STORE = "files";
+  const SB_URL = "https://fsclaaqyrkvjkolfgtso.supabase.co";
+  const SB_KEY = "sb_publishable_E4CNfF5iSukTJKH-wMvmUQ_-0M4etcr";
+  const SB_HEADERS = { apikey: SB_KEY };
   const memoryFiles = new Map();
   const MAGIC = { pdf: [0x25, 0x50, 0x44, 0x46, 0x2d], png: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], jpg: [0xff, 0xd8, 0xff], jpeg: [0xff, 0xd8, 0xff] };
+  let syncQueue = Promise.resolve();
 
   const pad = (n) => String(n).padStart(2, "0");
   const todayIso = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -38,7 +42,27 @@
     return parts.length === 3 && parts[0] === "pbkdf2" && constantTimeEqual(await pbkdf2Hex(password, parts[1]), parts[2]);
   };
 
-  /* IndexedDB file storage */
+  /* Supabase REST & Storage sync */
+  const pullRemoteState = async () => {
+    try {
+      const res = await fetch(`${SB_URL}/rest/v1/medivault_state?id=eq.main&select=data`, { headers: SB_HEADERS });
+      if (!res.ok) return null;
+      const rows = await res.json();
+      return rows?.[0]?.data || null;
+    } catch { return null; }
+  };
+
+  const pushRemoteState = (state) => {
+    const body = JSON.stringify({ id: "main", data: state, updated_at: new Date().toISOString() });
+    syncQueue = syncQueue.then(() => fetch(`${SB_URL}/rest/v1/medivault_state?on_conflict=id`, {
+      method: "POST",
+      headers: { ...SB_HEADERS, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
+      body
+    })).catch(() => {});
+    return syncQueue;
+  };
+
+  /* IndexedDB local file cache + Supabase Storage */
   const openIdb = () => new Promise((resolve, reject) => {
     if (!global.indexedDB) return reject(new Error("IndexedDB unavailable"));
     const req = global.indexedDB.open(IDB_NAME, 1);
@@ -50,15 +74,9 @@
   const idbRun = async (mode, op) => {
     const db = await openIdb();
     return new Promise((resolve, reject) => {
-      const tx = db.transaction(IDB_STORE, mode);
-      const req = op(tx.objectStore(IDB_STORE));
-      if (mode === "readonly") {
-        req.onsuccess = () => { db.close(); resolve(req.result || null); };
-        req.onerror = () => { db.close(); reject(req.error); };
-      } else {
-        tx.oncomplete = () => { db.close(); resolve(); };
-        tx.onerror = () => { db.close(); reject(tx.error); };
-      }
+      const tx = db.transaction(IDB_STORE, mode), req = op(tx.objectStore(IDB_STORE));
+      if (mode === "readonly") { req.onsuccess = () => { db.close(); resolve(req.result || null); }; req.onerror = () => { db.close(); reject(req.error); }; }
+      else { tx.oncomplete = () => { db.close(); resolve(); }; tx.onerror = () => { db.close(); reject(tx.error); }; }
     });
   };
 
@@ -66,11 +84,24 @@
     const rec = { storedName, bytes, mimeType };
     memoryFiles.set(storedName, rec);
     try { await idbRun("readwrite", (s) => s.put(rec)); } catch {}
+    try {
+      await fetch(`${SB_URL}/storage/v1/object/medivault-files/${encodeURIComponent(storedName)}`, {
+        method: "POST", headers: { ...SB_HEADERS, "Content-Type": mimeType || "application/octet-stream", "x-upsert": "true" }, body: bytes
+      });
+    } catch {}
   };
 
   const getFile = async (storedName) => {
     if (memoryFiles.has(storedName)) return memoryFiles.get(storedName);
-    try { const r = await idbRun("readonly", (s) => s.get(storedName)); if (r) memoryFiles.set(storedName, r); return r; } catch { return null; }
+    try { const r = await idbRun("readonly", (s) => s.get(storedName)); if (r) { memoryFiles.set(storedName, r); return r; } } catch {}
+    try {
+      const res = await fetch(`${SB_URL}/storage/v1/object/medivault-files/${encodeURIComponent(storedName)}`, { headers: SB_HEADERS });
+      if (!res.ok) return null;
+      const rec = { storedName, bytes: new Uint8Array(await res.arrayBuffer()), mimeType: res.headers.get("content-type") || "application/octet-stream" };
+      memoryFiles.set(storedName, rec);
+      try { await idbRun("readwrite", (s) => s.put(rec)); } catch {}
+      return rec;
+    } catch { return null; }
   };
 
   const clearFiles = async () => { memoryFiles.clear(); try { await idbRun("readwrite", (s) => s.clear()); } catch {} };
@@ -87,70 +118,38 @@
   };
 
   const readState = () => { try { const r = localStorage.getItem(DB_KEY); return r ? JSON.parse(r) : null; } catch { return null; } };
-  const writeState = (state) => localStorage.setItem(DB_KEY, JSON.stringify(state));
+  const saveLocal = (state) => localStorage.setItem(DB_KEY, JSON.stringify(state));
+  const writeState = (state) => { saveLocal(state); pushRemoteState(state); };
   const nextId = (state, table) => (state.seq[table] = (state.seq[table] || 0) + 1);
 
-  const buildSamplePdfBytes = () => new TextEncoder().encode(
-    "%PDF-1.1\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n" +
-    "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 120]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n" +
-    "4 0 obj<</Length 60>>stream\nBT /F1 14 Tf 20 60 Td (FAKE lab report - synthetic data) Tj ET\nendstream endobj\n" +
-    "5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF"
-  );
-
-  const demoUser = (id, username, role, pw_hash, ts, patient_id = null) => ({
+  const staffUser = (id, username, role, pw_hash, ts) => ({
     id, username, email: null, full_name: null, pw_hash, role, status: "approved", requested_role: null,
-    claimed_mrn: null, patient_id, must_change_password: 0, session_version: 0, password_set: 1,
+    claimed_mrn: null, patient_id: null, must_change_password: 0, session_version: 0, password_set: 1,
     created_at: ts, reviewed_by: null, reviewed_at: null
   });
 
   const seed = async () => {
-    const ts = now(), pwHash = await hashPassword("Demo@1234"), pdfBytes = buildSamplePdfBytes();
-    const pdfSha = await sha256Hex(pdfBytes), pdfStored = `${randomHex(16)}.pdf`;
-    await saveFile(pdfStored, pdfBytes, "application/pdf");
-
+    const ts = now(), pwHash = await hashPassword("Demo@1234");
     const state = {
-      seq: { users: 4, patients: 3, documents: 1, document_history: 1, prescriptions: 1, login_attempts: 0, audit: 0 },
+      seq: { users: 3, patients: 0, documents: 0, document_history: 0, prescriptions: 0, login_attempts: 0, audit: 0 },
       users: [
-        demoUser(1, "clerk", "clerk", pwHash, ts),
-        demoUser(2, "doctor", "doctor", pwHash, ts),
-        demoUser(3, "auditor", "auditor", pwHash, ts),
-        demoUser(4, "asha", "patient", pwHash, ts, 1)
+        staffUser(1, "clerk", "clerk", pwHash, ts),
+        staffUser(2, "doctor", "doctor", pwHash, ts),
+        staffUser(3, "auditor", "auditor", pwHash, ts)
       ],
-      patients: [
-        { id: 1, mrn: "MRN-1001", name: "Asha Verma (fake)", dob: "1985-03-14", registered_on: "1985-03-14", created_by: "seed", created_at: ts },
-        { id: 2, mrn: "MRN-1002", name: "Ravi Kumar (fake)", dob: "1990-07-02", registered_on: "1990-07-02", created_by: "seed", created_at: ts },
-        { id: 3, mrn: "MRN-1003", name: "Meena Iyer (fake)", dob: "1978-11-23", registered_on: "1978-11-23", created_by: "seed", created_at: ts }
-      ],
-      documents: [{
-        id: 1, patient_id: 1, title: "Sample blood test", doc_type: "Lab report", notes: "Baseline blood report on admission",
-        stored_name: pdfStored, original_name: "sample.pdf", size: pdfBytes.length, sha256: pdfSha, version: 1,
-        uploaded_by: "seed", created_at: ts, updated_by: null, updated_at: null
-      }],
-      document_history: [{
-        id: 1, document_id: 1, version: 1, title: "Sample blood test", doc_type: "Lab report",
-        notes: "Baseline blood report on admission", stored_name: pdfStored, sha256: pdfSha,
-        changed_by: "seed", changed_at: ts, change_type: "created"
-      }],
-      prescriptions: [{
-        id: 1, patient_id: 1, medicine: "Paracetamol", dosage: "500 mg", frequency: "Twice daily", duration: "5 days",
-        instructions: "after food", status: "active", prescribed_by: "doctor", prescribed_at: ts,
-        stopped_by: null, stopped_at: null, stop_reason: null
-      }],
-      login_attempts: [],
-      audit: []
+      patients: [], documents: [], document_history: [], prescriptions: [], login_attempts: [], audit: []
     };
-    writeState(state);
+    saveLocal(state);
+    await pushRemoteState(state);
     return state;
   };
 
   const init = async () => {
-    let state = readState();
-    if (!state?.users?.length) return seed();
-    const sampleDoc = state.documents?.[0];
-    if (sampleDoc?.uploaded_by === "seed" && !(await getFile(sampleDoc.stored_name))) {
-      await saveFile(sampleDoc.stored_name, buildSamplePdfBytes(), "application/pdf");
-    }
-    return state;
+    const remote = await pullRemoteState();
+    if (remote?.users?.length) { saveLocal(remote); return remote; }
+    const local = readState();
+    if (local?.users?.length) { await pushRemoteState(local); return local; }
+    return seed();
   };
 
   const reset = async () => { await clearFiles(); localStorage.removeItem(DB_KEY); return seed(); };
